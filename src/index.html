@@ -1,0 +1,1096 @@
+<!doctype html>
+<!-- 한국어: 메인 페이지 (평문 소스 — 빌드 시 AES-256-GCM 암호화되어 dist/index.html에 삽입됨) -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:;" />
+  <title>OTA 예약 리스트 생성기</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <meta name="theme-color" content="#0d9488" />
+
+  <style>
+    /* 한국어: 기본·리셋·CSS 변수 */
+    *,*::before,*::after { box-sizing: border-box; }
+    :root {
+      /* 한국어: 2025 글로벌 인기 — Teal + Coral + Cream (보라 제외, 비즈니스 강조) */
+      --sidebar-bg: #115e59;          /* deep teal 800 */
+      --sidebar-fg: #ccfbf1;          /* teal 100 */
+      --sidebar-active: #14b8a6;      /* teal 500 */
+      --content-bg: #fffbf5;          /* warm cream */
+      --card-bg: #ffffff;
+      --border: #ccfbf1;              /* teal 100 */
+      --text: #18181b;                /* zinc 900 — 매우 진함 */
+      --text-muted: #52525b;          /* zinc 600 */
+      --primary: #0d9488;             /* teal 600 (메인) */
+      --primary-hover: #0f766e;       /* teal 700 */
+      --primary-soft: #ccfbf1;        /* teal 100 */
+      --success: #059669;             /* emerald 600 */
+      --success-soft: #d1fae5;        /* emerald 100 */
+      --danger: #dc2626;              /* red 600 */
+      --danger-soft: #fee2e2;
+      --warning: #ea580c;             /* orange 600 */
+      --warning-soft: #ffedd5;        /* orange 100 */
+      --info: #f43f5e;                /* coral / rose 500 */
+      --info-soft: #ffe4e6;           /* rose 100 */
+      --slate: #71717a;
+      --shadow: 0 2px 8px rgba(13, 148, 136, 0.10), 0 1px 3px rgba(0,0,0,0.04);
+      --radius: 10px;
+    }
+    body { font-weight: 500; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Roboto, sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--content-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; cursor: pointer; }
+    input, select, textarea { font-family: inherit; font-size: 14px; }
+
+    /* 레이아웃 */
+    .app {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: var(--sidebar-fg);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-brand .logo {
+      width: 32px; height: 32px;
+      background: var(--primary);
+      border-radius: 6px;
+      display: grid; place-items: center;
+      font-size: 16px;
+    }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+    .sidebar-menu li {
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      transition: background 0.15s;
+    }
+    .sidebar-menu li:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .sidebar-menu li.active { background: var(--sidebar-active); color: #fff; }
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 12px;
+      color: var(--slate);
+    }
+
+    .main {
+      padding: 24px;
+      max-width: 1800px;
+    }
+    .condition-grid {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(400px, 1.4fr);
+      gap: 24px;
+    }
+    .condition-grid .left-col,
+    .condition-grid .right-col {
+      min-width: 0;
+    }
+    .condition-actions {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    @media (max-width: 1199px) {
+      .condition-grid { grid-template-columns: 1fr; }
+    }
+    .main-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .main-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .lang-toggle {
+      display: flex;
+      gap: 4px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+    }
+    .lang-toggle button {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .lang-toggle button.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .step {
+      background: var(--primary);
+      color: #fff;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* 폼 */
+    .form-row {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .form-row > label {
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      padding: 4px 8px;
+      background: linear-gradient(90deg, #f0fdfa 0%, transparent 100%);
+      border-left: 3px solid var(--primary);
+      border-radius: 4px;
+    }
+    .form-row input[type="text"],
+    .form-row input[type="number"],
+    .form-row input[type="date"],
+    .form-row select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      width: 100%;
+      max-width: 320px;
+    }
+    .form-row input[type="number"] { max-width: 120px; }
+    .form-row input[type="date"] { max-width: 160px; }
+    .radio-group { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .radio-group label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
+    .date-pair { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .date-pair input { max-width: 160px; }
+
+    .country-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 6px 16px;
+      max-width: 760px;
+    }
+    .country-grid > #customCountries {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 6px 16px;
+    }
+    .country-grid > #addCountrySelect,
+    .country-grid > .country-sum,
+    .country-grid > .sum-bar,
+    .country-grid > .country-actions {
+      grid-column: 1 / -1;
+    }
+    .country-row {
+      display: grid;
+      grid-template-columns: 24px 1fr 28px 60px 28px 18px 24px;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .country-row .step-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transition: all 0.1s;
+    }
+    .country-row .step-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .country-row .step-btn:active { transform: scale(0.92); }
+    .country-row .step-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    .country-row.locked .step-btn {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    /* 브라우저 기본 number spinner 숨김 */
+    .country-row input[type="number"]::-webkit-outer-spin-button,
+    .country-row input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .country-row input[type="number"] { -moz-appearance: textfield; }
+    .country-row.locked {
+      background: #fef3c7;
+    }
+    .country-row label.country-name { font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .country-row input[type="number"] {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      text-align: right;
+      width: 100%;
+    }
+    .country-row.locked input[type="number"] {
+      border-color: var(--warning);
+      background: #fffbeb;
+    }
+    .country-row .pct-suffix { color: var(--text-muted); font-size: 12px; }
+    .country-row .lock-toggle {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0;
+      color: var(--text-muted);
+      transition: color 0.15s, transform 0.15s;
+    }
+    .country-row .lock-toggle:hover { transform: scale(1.15); }
+    .country-row.locked .lock-toggle { color: var(--warning); }
+    .country-row .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .country-row .remove-placeholder {
+      /* 그룹 4개는 제거 불가 — 빈 자리 */
+    }
+    .country-sum {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .country-sum .ok { color: var(--success); font-weight: 600; }
+    .country-sum .warn { color: var(--warning); font-weight: 600; }
+    .country-sum .over {
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 2px 8px;
+      background: #fee2e2;
+      border-radius: 4px;
+      animation: pulse-over 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse-over {
+      0%, 100% { background: #fee2e2; }
+      50% { background: #fca5a5; }
+    }
+    .country-row.over input[type="number"] {
+      border-color: var(--danger) !important;
+      background: #fef2f2 !important;
+      color: var(--danger);
+      font-weight: 700;
+    }
+    .sum-bar {
+      flex: 1;
+      min-width: 100px;
+      height: 6px;
+      background: var(--content-bg);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .sum-bar-fill-locked {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: var(--warning);
+      transition: width 0.2s;
+    }
+    .sum-bar-fill-unlocked {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: var(--primary);
+      transition: width 0.2s, left 0.2s;
+    }
+    .country-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .country-actions button {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .country-actions button:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    #addCountryBtn {
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    /* 버튼 */
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: var(--slate); cursor: not-allowed; }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--content-bg); }
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-lg { padding: 12px 24px; font-size: 15px; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    /* 엑셀 업로드 */
+    .upload-status {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--content-bg);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .upload-status .loaded { color: var(--success); font-weight: 600; }
+
+    /* 결과 영역 */
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .result-summary {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .result-summary strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .result-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 600px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    table.result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    table.result-table thead {
+      position: sticky;
+      top: 0;
+      background: var(--content-bg);
+      z-index: 10;
+    }
+    table.result-table th {
+      padding: 10px 8px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    table.result-table td {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.result-table tr:hover td { background: #fafbfc; }
+    table.result-table td[data-source="empty"] {
+      color: var(--slate);
+      font-style: italic;
+      border: 1px dashed var(--border);
+    }
+    table.result-table td[data-source="empty"]::after {
+      content: "(빈칸)";
+    }
+    table.result-table td.edited {
+      position: relative;
+    }
+    table.result-table td.edited::after {
+      content: "✏";
+      position: absolute;
+      top: 2px; right: 4px;
+      font-size: 11px;
+      color: var(--info);
+    }
+    table.result-table td.editing input,
+    table.result-table td.editing select {
+      width: 100%;
+      padding: 4px 6px;
+      border: 2px solid var(--primary);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    /* 상태 뱃지 — 파스텔 톤 */
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-Confirmed { background: #ccfbf1; color: #115e59; }    /* teal pastel */
+    .status-CheckedIn { background: #ffe4e6; color: #9f1239; }    /* coral pastel */
+    .status-CheckedOut { background: #d1fae5; color: #065f46; }   /* emerald pastel */
+    .status-Cancelled { background: #fee2e2; color: #991b1b; }    /* red pastel */
+    .status-NoShow { background: #ffedd5; color: #9a3412; }       /* orange pastel */
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      font-size: 14px;
+      z-index: 1000;
+      animation: slide-in 0.2s;
+    }
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 프리셋 패널 */
+    .preset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .preset-chip {
+      background: #f0fdfa;
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid #99f6e4;
+    }
+    .preset-chip:hover { background: #99f6e4; }
+    .preset-chip .del { color: var(--danger); margin-left: 4px; }
+
+    /* 히스토리 */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .history-item {
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--sidebar-fg);
+    }
+    .history-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .history-item .meta { font-size: 11px; color: var(--slate); display: block; margin-top: 2px; }
+
+    /* 툴팁 — data-tip 속성 사용 */
+    [data-tip] {
+      position: relative;
+    }
+    [data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      width: max-content;
+      max-width: 280px;
+      z-index: 1000;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      pointer-events: none;
+    }
+    [data-tip]:hover::before {
+      content: '';
+      position: absolute;
+      bottom: calc(100% + 1px);
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: #0f172a;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    /* 폼 라벨에 자연스러운 ? 아이콘 */
+    .tip-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tip-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: help;
+    }
+
+    /* 사용 매뉴얼 모달 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
+      overflow: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: #fff;
+      z-index: 1;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .modal-close:hover { background: var(--content-bg); color: var(--text); }
+    .modal-body { padding: 24px 28px 32px; }
+    .modal-body h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 20px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-body h3:first-child { margin-top: 0; }
+    .modal-body p { margin: 0 0 8px; color: var(--text); line-height: 1.6; font-size: 13px; }
+    .modal-body ul, .modal-body ol { padding-left: 20px; margin: 4px 0 12px; }
+    .modal-body li { margin-bottom: 4px; font-size: 13px; color: var(--text); line-height: 1.6; }
+    .modal-body code {
+      background: var(--content-bg);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-family: 'Menlo','Consolas',monospace;
+    }
+    .modal-body kbd {
+      background: var(--content-bg);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: 'Menlo','Consolas',monospace;
+    }
+    .manual-step {
+      background: #f0fdfa;
+      border-left: 3px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .manual-step strong { color: var(--primary); }
+
+    /* 헤더의 ? 아이콘 버튼 */
+    .help-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-right: 8px;
+    }
+    .help-btn:hover { background: var(--primary); color: #fff; }
+
+    /* 반응형 */
+    @media (max-width: 1023px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        height: auto;
+        padding: 12px 16px;
+      }
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    /* 인쇄 */
+    @media print {
+      .sidebar, .card.no-print, .result-actions { display: none !important; }
+      .main { padding: 0; }
+      .table-wrap { max-height: none; border: none; }
+      table.result-table { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="logo">🏨</div>
+        <div>OTA<br/><span style="font-size:11px;color:#94a3b8">예약 리스트 생성기</span></div>
+      </div>
+      <ul class="sidebar-menu">
+        <li class="active" data-tip="현재 화면 — 예약 리스트 생성">📋 생성기</li>
+        <li id="navHistory" data-tip="최근 생성한 10세트 결과 보기·재사용">🕘 히스토리</li>
+        <li id="navPresets" data-tip="저장된 프리셋 위치로 이동">⭐ 프리셋</li>
+        <li id="navManual" data-tip="자세한 사용 매뉴얼 열기">📖 사용 매뉴얼</li>
+        <li id="navReset" data-tip="모든 저장 데이터 일괄 삭제 (조건·프리셋·히스토리·상품명 풀·예약번호 풀)" style="color:#fca5a5;font-weight:600">🗑 전체 초기화</li>
+      </ul>
+      <div id="historyPanel" style="display:none;margin-top:16px"></div>
+      <div class="sidebar-foot">
+        <div>v1.0</div>
+        <div id="appStatus" style="margin-top:6px"></div>
+      </div>
+    </aside>
+
+    <!-- 메인 -->
+    <main class="main">
+      <div class="main-head">
+        <h1 class="main-title">예약 리스트 생성기</h1>
+        <div style="display:flex;align-items:center">
+          <button class="help-btn" id="btnHelp" data-tip="사용 매뉴얼 열기">?</button>
+          <div class="lang-toggle" id="langToggle">
+            <button data-lang="ko" class="active" data-tip="국적·상태 표시를 한글로">한글</button>
+            <button data-lang="en" data-tip="국적·상태 표시를 영문으로">English</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1) 엑셀 업로드 -->
+      <section class="card no-print">
+        <h2 class="card-title"><span class="step">1</span> 엑셀 업로드 (선택)</h2>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;padding:6px 10px;background:var(--content-bg);border-radius:4px">
+          💡 <strong>채워진 셀은 그대로 유지</strong>되고, <strong>빈 셀만</strong> 조건에 맞춰 자동 생성됩니다. NO. 1~100이 미리 채워진 템플릿 다운로드 가능.
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btnTemplate"
+            data-tip="빈 헤더만 있는 엑셀 파일을 받아 일부 셀을 채우는 용도">📋 템플릿 다운로드</button>
+          <label class="btn btn-secondary" for="excelUpload"
+            data-tip="기존 엑셀을 업로드하면 채워진 셀은 그대로 유지, 빈 셀만 랜덤 생성합니다">
+            📁 엑셀 업로드
+            <input id="excelUpload" type="file" accept=".xlsx,.xls" style="display:none" />
+          </label>
+          <button class="btn btn-secondary" id="btnClearUpload" style="display:none"
+            data-tip="업로드 데이터를 제거하고 처음부터 신규 생성">✕ 업로드 해제</button>
+        </div>
+        <div class="upload-status" id="uploadStatus">상태: 미업로드 — 업로드 없이 신규 생성 가능</div>
+      </section>
+
+      <!-- 2) 조건 설정 -->
+      <section class="card no-print">
+        <h2 class="card-title"><span class="step">2</span> 조건 설정</h2>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;padding:6px 10px;background:var(--content-bg);border-radius:4px">
+          💡 모든 값은 자동 저장되어 다음 방문 시 복원됩니다. 첫 [결과 생성·보기] 클릭 후 조건 변경 시 <strong>자동으로 재생성</strong>됩니다.
+        </div>
+        <div class="condition-grid">
+          <div class="left-col">
+        <div class="form-row">
+          <label class="tip-label">상품명 <span class="tip-icon" data-tip="모든 행에 동일하게 적용. 드롭다운에서 선택하거나 ✏ 아이콘으로 직접 입력하세요. 자유 입력값은 다음에도 풀에 누적됩니다.">?</span></label>
+          <div style="display:flex;gap:6px;width:100%;max-width:420px">
+            <select id="productSelect" style="flex:1" data-tip="저장된 상품 풀에서 선택"></select>
+            <input id="productInput" type="text" placeholder="직접 입력..." style="flex:1;display:none" data-tip="새 상품명 입력 후 ✏ 클릭으로 저장" />
+            <button class="btn btn-secondary" id="btnToggleProductInput" style="padding:8px 12px;font-size:12px" data-tip="드롭다운 ↔ 직접 입력 전환">✏</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="tip-label">기간 (이용일) <span class="tip-icon" data-tip="지난달·이번달 클릭 시 달력이 자동 채워집니다. [직접 입력] 선택 시 달력 직접 편집 가능.">?</span></label>
+          <div>
+            <div class="radio-group">
+              <label data-tip="전월 1일~말일을 달력에 자동 채움"><input type="radio" name="period" value="lastMonth" checked /> 지난달</label>
+              <label data-tip="당월 1일~말일을 달력에 자동 채움"><input type="radio" name="period" value="thisMonth" /> 이번달</label>
+              <label data-tip="달력 직접 편집 가능"><input type="radio" name="period" value="custom" /> 직접 입력</label>
+            </div>
+            <div class="date-pair" id="customDateRange" style="margin-top:8px">
+              <input type="date" id="dateFrom" data-tip="이용일 시작일" /> ~
+              <input type="date" id="dateTo" data-tip="이용일 종료일" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="tip-label">총인원 <span class="tip-icon" data-tip="목표 총인원을 입력하면 평균 2.1명/건으로 자동 행 수를 계산합니다.">?</span></label>
+          <div>
+            <input type="number" id="genPeople" min="1" max="20000" value="100" style="width:120px;padding:6px;border:1px solid var(--border);border-radius:4px" data-tip="입력한 인원 합계에 맞춰 자동 생성" />
+            <span style="color:var(--text-muted);font-size:12px;margin-left:8px">명 (평균 2.1명/건으로 행 수 자동 계산)</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label class="tip-label">최대 인원 <span class="tip-icon" data-tip="한 예약당 최대 인원. 외국인 개별 관광객 패턴상 1~2명이 70%로 가장 많이 생성됩니다.">?</span></label>
+          <select id="maxGuests" data-tip="개별 관광객 기준 최대 10명">
+            <option value="1">1명</option>
+            <option value="2">2명</option>
+            <option value="3">3명</option>
+            <option value="4">4명</option>
+            <option value="5">5명</option>
+            <option value="6" selected>6명</option>
+            <option value="7">7명</option>
+            <option value="8">8명</option>
+            <option value="9">9명</option>
+            <option value="10">10명</option>
+          </select>
+        </div>
+
+          </div>
+          <div class="right-col">
+        <div class="form-row" style="grid-template-columns: 1fr; gap: 8px">
+          <label class="tip-label">국가 비중 (%) <span class="tip-icon" data-tip="각 그룹에 %를 입력. 잠금 🔒으로 값 고정 가능. [+ 개별 국가 추가]로 다른 국가 추가.">?</span></label>
+          <div style="margin-bottom:10px;padding:8px 10px;background:#f0fdfa;border-radius:6px;border-left:3px solid var(--primary)">
+            <div style="font-size:12px;color:var(--primary);font-weight:600;margin-bottom:4px">📐 비중 입력 모드</div>
+            <div class="radio-group" style="font-size:13px">
+              <label data-tip="합계가 항상 100%로 강제 — 한 행을 바꾸면 나머지가 자동 재분배 (잠금 행 제외)">
+                <input type="radio" name="weightMode" value="strict" checked /> 100% 강제 (자동 재분배)
+              </label>
+              <label data-tip="임의 숫자 입력 — 합계 무관, 자동으로 비율 환산 (예: 5/7/3 → 33/47/20%)">
+                <input type="radio" name="weightMode" value="auto" /> 비율 환산 (임의 숫자 → 자동 100%)
+              </label>
+            </div>
+          </div>
+          <div class="country-grid" id="countryGrid">
+            <div class="country-row" data-group="western" data-tip="미국 60% · 영국 20% · 호주 10% · 캐나다 7% · 뉴질랜드 3% 자동 분배">
+              <button type="button" class="lock-toggle" data-tip="잠금 — 이 값을 고정하고 다른 행이 100%에 맞춰 자동 조정">🔓</button>
+              <label class="country-name">구미주 (영어권)</label>
+              <button type="button" class="step-btn step-down" data-tip="-5">−</button>
+              <input type="number" min="0" max="100" step="1" value="30" />
+              <button type="button" class="step-btn step-up" data-tip="+5">+</button>
+              <span class="pct-suffix">%</span>
+              <span class="remove-placeholder"></span>
+            </div>
+            <div class="country-row" data-group="japan" data-tip="일본 단일. 골든위크·오봉·연말 가중치 자동 적용">
+              <button type="button" class="lock-toggle" data-tip="잠금 — 이 값을 고정">🔓</button>
+              <label class="country-name">일본</label>
+              <button type="button" class="step-btn step-down" data-tip="-5">−</button>
+              <input type="number" min="0" max="100" step="1" value="40" />
+              <button type="button" class="step-btn step-up" data-tip="+5">+</button>
+              <span class="pct-suffix">%</span>
+              <span class="remove-placeholder"></span>
+            </div>
+            <div class="country-row" data-group="china" data-tip="중국 본토. 춘절·국경절·노동절 가중치 자동 적용">
+              <button type="button" class="lock-toggle" data-tip="잠금 — 이 값을 고정">🔓</button>
+              <label class="country-name">중국</label>
+              <button type="button" class="step-btn step-down" data-tip="-5">−</button>
+              <input type="number" min="0" max="100" step="1" value="20" />
+              <button type="button" class="step-btn step-up" data-tip="+5">+</button>
+              <span class="pct-suffix">%</span>
+              <span class="remove-placeholder"></span>
+            </div>
+            <div class="country-row" data-group="taiwan" data-tip="대만 단일. 춘절·청명절·국경절 가중치 적용">
+              <button type="button" class="lock-toggle" data-tip="잠금 — 이 값을 고정">🔓</button>
+              <label class="country-name">대만 (Taiwan)</label>
+              <button type="button" class="step-btn step-down" data-tip="-5">−</button>
+              <input type="number" min="0" max="100" step="1" value="6" />
+              <button type="button" class="step-btn step-up" data-tip="+5">+</button>
+              <span class="pct-suffix">%</span>
+              <span class="remove-placeholder"></span>
+            </div>
+            <div class="country-row" data-group="hongkong" data-tip="홍콩 단일. 춘절·부활절·부처님오신날 가중치 적용">
+              <button type="button" class="lock-toggle" data-tip="잠금 — 이 값을 고정">🔓</button>
+              <label class="country-name">홍콩 (Hong Kong)</label>
+              <button type="button" class="step-btn step-down" data-tip="-5">−</button>
+              <input type="number" min="0" max="100" step="1" value="4" />
+              <button type="button" class="step-btn step-up" data-tip="+5">+</button>
+              <span class="pct-suffix">%</span>
+              <span class="remove-placeholder"></span>
+            </div>
+            <div id="customCountries"></div>
+            <select id="addCountrySelect" data-tip="목록에서 추가할 국가를 선택하세요 (가나다 순)" style="margin-top:6px;padding:6px 10px;border:1px dashed var(--border);border-radius:6px;color:var(--primary);background:transparent;cursor:pointer;width:100%">
+              <option value="">+ 개별 국가 추가 (선택)...</option>
+            </select>
+            <div class="country-sum" id="countrySum"></div>
+            <div class="sum-bar" id="sumBar" data-tip="잠금 합계(노랑) + 미잠금 합계(파랑)">
+              <div class="sum-bar-fill-locked" id="sumBarLocked" style="width:0%"></div>
+              <div class="sum-bar-fill-unlocked" id="sumBarUnlocked" style="width:0%;left:0%"></div>
+            </div>
+            <div class="country-actions">
+              <button type="button" id="btnRealDist" data-tip="한국 인바운드 통계 기반 현실적 분포 — 구미주18·일본28·중국22·대만10·홍콩5 (5그룹 합 83%) + 추가 국가들에 17% 균등">🎯 현실 분포 권장</button>
+              <button type="button" id="btnFillRemaining" data-tip="잠금 외 행의 비율을 유지하면서 남은 슬롯을 채워 합계 100%로 정규화">🟰 100% 채우기</button>
+              <button type="button" id="btnDistributeEqual" data-tip="⚠ 시연용 — 모든 행 동일 % (통계와 다름)">⚖ 균등 분배</button>
+              <button type="button" id="btnZeroAll" data-tip="잠금 외 모든 행을 0으로 초기화 — 직접 값 입력 시작점">0️⃣ 전부 0으로</button>
+              <button type="button" id="btnResetCountry" data-tip="구미주 30 · 일본 40 · 중국 20 · 대만 6 · 홍콩 4로 초기화 + 모든 잠금 해제 + 개별 국가 제거">↺ 초기값</button>
+              <button type="button" id="btnUnlockAll" data-tip="모든 잠금 해제">🔓 전체 해제</button>
+            </div>
+          </div>
+        </div>
+          </div>
+        </div>
+
+        <div class="condition-actions"><div class="btn-row" style="margin:0">
+          <button class="btn btn-primary btn-lg" id="btnGenerate" data-tip="현재 조건으로 예약 리스트를 생성하고 결과 영역으로 이동합니다. 첫 클릭 이후 조건 변경 시 자동 재생성됩니다.">🎲 결과 생성·보기</button>
+          <button class="btn btn-secondary" id="btnSavePreset" data-tip="현재 조건에 이름을 붙여 저장 (예: '일본 6월 골든위크')">⭐ 프리셋 저장</button>
+          <button class="btn btn-secondary" id="btnLoadLast" data-tip="이전 사용 시 마지막으로 입력한 조건을 불러옵니다">↺ 마지막 조건 복원</button>
+        </div>
+        <div class="preset-list" id="presetList"></div>
+        </div>
+      </section>
+
+      <!-- 3) 결과 (항상 표시 — 빈 상태에서도 헤더·placeholder 행) -->
+      <section class="card" id="resultCard">
+        <div class="result-head">
+          <div class="result-summary">
+            📋 결과 <strong id="resultCount">0</strong>건 · 총 인원 <strong id="resultPeople">0</strong>명
+          </div>
+          <div class="result-actions no-print">
+            <button class="btn btn-secondary" id="btnExcel" data-tip=".xlsx 다운로드 — 컬럼 폭 자동, 현재 표기 언어 반영">📊 엑셀</button>
+            <button class="btn btn-secondary" id="btnPDF" data-tip="A4 가로 PDF — Noto Sans KR 한글 임베드, 페이지 번호 자동">📄 PDF</button>
+            <button class="btn btn-secondary" id="btnPrint" data-tip="브라우저 인쇄 — 사이드바·버튼 자동 숨김">🖨 인쇄</button>
+            <button class="btn btn-danger" id="btnClearResult" data-tip="현재 결과 테이블만 비웁니다 (저장된 조건·프리셋·풀은 유지)">🔄 결과 초기화</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="result-table" id="resultTable">
+            <thead><tr id="resultThead"></tr></thead>
+            <tbody id="resultTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <!-- 사용 매뉴얼 모달 -->
+  <div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal" role="document">
+      <div class="modal-head">
+        <h2 id="helpTitle">📖 사용 매뉴얼</h2>
+        <button class="modal-close" id="helpClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <h3>🚀 빠른 시작 (3단계)</h3>
+        <div class="manual-step"><strong>1.</strong> [조건 설정]에서 상품명·기간·국가 비중·건수를 입력합니다.</div>
+        <div class="manual-step"><strong>2.</strong> [🎲 빈칸 랜덤 채우기] 클릭 → 결과 테이블에 예약 리스트가 생성됩니다.</div>
+        <div class="manual-step"><strong>3.</strong> 결과 영역에서 [📊 엑셀] 또는 [📄 PDF]로 다운로드합니다.</div>
+
+        <h3>📥 엑셀 부분 업로드 (선택)</h3>
+        <ol>
+          <li><code>[📋 템플릿 다운로드]</code>로 빈 헤더 엑셀을 받습니다.</li>
+          <li>일부 셀(예: 이름·이용일)만 채우고 저장합니다.</li>
+          <li><code>[📁 엑셀 업로드]</code>로 다시 업로드합니다.</li>
+          <li>화면에 채워진 셀(검정)·빈 셀(회색 점선)이 표시됩니다.</li>
+          <li>조건 설정 후 <code>[🎲 빈칸 랜덤 채우기]</code> → 빈 셀만 자동 채워집니다.</li>
+        </ol>
+        <p>이미 채워진 셀과 수동으로 편집한 셀은 절대 덮어쓰지 않습니다.</p>
+
+        <h3>⚙ 조건 설정</h3>
+        <ul>
+          <li><strong>상품명</strong> — 드롭다운에서 선택하거나 ✏ 아이콘으로 직접 입력. 자유 입력값은 다음 방문 시에도 풀에 누적됩니다.</li>
+          <li><strong>기간</strong> — 지난달/이번달 자동, 또는 [직접 입력]에서 달력으로 시작·종료일 지정.</li>
+          <li><strong>국가 비중</strong> — 4그룹(구미주·일본·중국·중화권) %. 합계가 100이 아니어도 자동 정규화. [+ 개별 국가 추가]로 태국·베트남·독일 등 추가 가능.</li>
+          <li><strong>생성 기준</strong> — 건수(N행) 또는 총인원(M명 → 평균 2.1명으로 행 수 역산).</li>
+          <li><strong>최대 인원</strong> — 한 예약당 최대 인원 (외국인 개별 관광객은 1~2명이 가장 흔함).</li>
+        </ul>
+
+        <h3>📋 결과 테이블 · 셀 직접 수정</h3>
+        <ul>
+          <li>모든 셀을 <strong>더블클릭</strong>하면 편집 모드로 들어갑니다 (NO.·예약번호 제외).</li>
+          <li>컬럼별 입력: 텍스트 / 숫자 / 날짜 / 드롭다운 자동 적용.</li>
+          <li><kbd>Enter</kbd> 또는 클릭 밖 → 저장 / <kbd>Esc</kbd> → 취소.</li>
+          <li>편집된 셀은 ✏ 아이콘이 표시됩니다.</li>
+          <li>엑셀·PDF 다운로드 시 편집한 값이 반영됩니다.</li>
+        </ul>
+
+        <h3>💾 영속화 4종 (localStorage)</h3>
+        <ul>
+          <li><strong>마지막 조건</strong> — 다음 방문 시 자동 복원 (또는 [↺ 마지막 조건 복원]).</li>
+          <li><strong>프리셋</strong> — 자주 쓰는 조건 조합에 이름 붙여 저장 (예: "일본 6월 골든위크").</li>
+          <li><strong>히스토리</strong> — 사이드바 [🕘 히스토리]에서 최근 10세트 재조회·재다운로드.</li>
+          <li><strong>상품명 풀</strong> — 자유 입력한 신규 상품명 자동 누적.</li>
+          <li>전체 삭제는 사이드바 [🗑 전체 초기화].</li>
+        </ul>
+
+        <h3>🌐 표기 언어</h3>
+        <p>우측 상단 [한글 / English] 토글로 국적·상태 표시 즉시 전환됩니다. 게스트명은 어느 모드에서도 영문입니다.</p>
+
+        <h3>🎲 랜덤 생성 분포 (참고)</h3>
+        <ul>
+          <li><strong>인원</strong> — 1~2명 70% / 3~4명 20% / 5명+ 10% (외국인 개별 관광객 패턴).</li>
+          <li><strong>이용일</strong> — 토·금이 평일보다 1.8배 이상 / 한국 공휴일 가산 / 자국 명절(춘절·국경절·골든위크·오봉·연말 등) 강한 가중치.</li>
+          <li><strong>예약일</strong> — 이용일 -15~28일 사이가 가장 많음 (개별 관광객 평균 예약 리드 타임).</li>
+          <li><strong>상태</strong> — 이용일이 과거면 완료 80% / 취소 15% / 노쇼 5%. 미래면 확정 88% / 취소 12%.</li>
+        </ul>
+
+        <h3>🔒 보안</h3>
+        <ul>
+          <li>이중 비번 AES-256-GCM 암호화 — 두 비번이 모두 정확해야 화면이 열립니다.</li>
+          <li>모든 처리는 브라우저 내에서 수행. 외부 호출 없음.</li>
+          <li>비번 분실 시: 빌드 재실행 + 새 비번으로 재배포 필요.</li>
+        </ul>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- 의존성 라이브러리 (로컬 vendor — CDN 의존성 0) -->
+  <script src="./vendor/dayjs.min.js"></script>
+  <script src="./vendor/xlsx-js-style.min.js"></script>
+  <script src="./vendor/jspdf.umd.min.js"></script>
+  <script src="./vendor/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- 앱 모듈 (빌드 시 인라인 합쳐짐) -->
+  <!-- @@INCLUDE:data.js@@ -->
+  <!-- @@INCLUDE:engine.js@@ -->
+  <!-- @@INCLUDE:ui.js@@ -->
+  <!-- @@INCLUDE:exporter.js@@ -->
+  <!-- @@INCLUDE:main.js@@ -->
+
+  <!-- Service Worker 등록 (PWA) -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('[sw] 등록 실패:', err));
+      });
+    }
+  </script>
+</body>
+</html>

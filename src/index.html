@@ -1054,10 +1054,10 @@
 
         <h3>🎲 랜덤 생성 분포 (참고)</h3>
         <ul>
-          <li><strong>인원</strong> — 1~2명 70% / 3~4명 20% / 5명+ 10% (외국인 개별 관광객 패턴).</li>
+          <li><strong>인원</strong> — 1~2명 70% / 3~4명 20% / 5명+ 10% (외국인 개별 관광객 패턴). 입력한 총인원 합계와 결과 합계가 정확히 일치하도록 행별로 배분.</li>
           <li><strong>이용일</strong> — 토·금이 평일보다 1.8배 이상 / 한국 공휴일 가산 / 자국 명절(춘절·국경절·골든위크·오봉·연말 등) 강한 가중치.</li>
           <li><strong>예약일</strong> — 이용일 -15~28일 사이가 가장 많음 (개별 관광객 평균 예약 리드 타임).</li>
-          <li><strong>상태</strong> — 이용일이 과거면 완료 80% / 취소 15% / 노쇼 5%. 미래면 확정 88% / 취소 12%.</li>
+          <li><strong>상태</strong> — 모든 행을 <strong>완료(CheckedOut)</strong>로 고정 생성 (이용일 과거·미래 무관).</li>
         </ul>
 
         <h3>🔒 보안</h3>
@@ -1088,7 +1088,17 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => console.warn('[sw] 등록 실패:', err));
+        // 새 SW가 장악(controllerchange)하면 1회 자동 새로고침 — 수동 새로고침 없이 최신 법칙 즉시 반영
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          // 열려 있는 탭도 곧 갱신되도록 주기적으로 새 SW 확인
+          setInterval(() => reg.update().catch(() => {}), 60 * 1000);
+        }).catch(err => console.warn('[sw] 등록 실패:', err));
       });
     }
   </script>

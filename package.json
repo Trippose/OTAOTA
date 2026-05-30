@@ -4,7 +4,7 @@
   "description": "외국인 개별 관광객 OTA 예약 리스트 랜덤 생성 도구 (StatiCrypt + PWA)",
   "private": true,
   "scripts": {
-    "build": "bash scripts/build.sh",
+    "build": "node scripts/build.js",
     "serve": "npx serve dist -p 5173",
     "dev": "npx serve src -p 5173"
   },

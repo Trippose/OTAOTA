@@ -840,7 +840,7 @@ function startEditCell(td, rowIdx, key) {
       opt.textContent = `${STATUS_MAP[s].ko} (${s})`;
       input.appendChild(opt);
     });
-    input.value = oldVal || 'Confirmed';
+    input.value = oldVal || 'CheckedOut';
   } else if (key === '이용일' || key === '예약일') {
     input = document.createElement('input');
     input.type = 'date';

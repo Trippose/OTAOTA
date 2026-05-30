@@ -39,17 +39,27 @@ const NAMES_JAPAN = {
     'Yoshida','Yamada','Sasaki','Yamaguchi','Matsumoto','Inoue','Kimura','Hayashi','Shimizu','Yamazaki',
     'Mori','Abe','Ikeda','Hashimoto','Yamashita','Ishikawa','Nakajima','Maeda','Fujita','Ogawa',
     'Goto','Okada','Hasegawa','Murakami','Kondo','Ishii','Saito','Sakamoto','Endo','Aoki',
-    'Fujii','Nishimura','Fukuda','Ota','Miura','Fujiwara','Okamoto','Matsuda','Nakagawa','Nakano'
+    'Fujii','Nishimura','Fukuda','Ota','Miura','Fujiwara','Okamoto','Matsuda','Nakagawa','Nakano',
+    'Ishida','Hara','Shibata','Sakai','Kudo','Yokoyama','Miyazaki','Miyamoto','Uchida','Takeuchi',
+    'Nakayama','Harada','Ono','Tamura','Takeda','Kaneko','Wada','Nakata','Ishihara','Sugiyama',
+    'Masuda','Sugawara','Hirano','Otsuka','Kojima','Chiba','Kubo','Matsui','Iwasaki','Sakurai',
+    'Kinoshita','Noguchi','Matsuo','Nomura','Kikuchi','Sano','Onishi','Sugimoto','Arai','Hamada'
   ],
   male: [
     'Hiroshi','Takashi','Kenji','Yuki','Daiki','Ryo','Sho','Haruto','Yuto','Sota',
     'Ren','Yamato','Kaito','Hayato','Riku','Itsuki','Asahi','Akira','Daisuke','Naoki',
-    'Kazuki','Kenta','Shota','Takuya','Tomoya','Yuya','Yuto','Tatsuya','Kosuke','Shun'
+    'Kazuki','Kenta','Shota','Takuya','Tomoya','Yuya','Tatsuya','Kosuke','Shun','Jiro',
+    'Satoshi','Makoto','Osamu','Tetsuya','Yutaka','Manabu','Toru','Wataru','Koji','Nobuyuki',
+    'Masashi','Hideki','Takuma','Yusuke','Keita','Ryota','Daichi','Sora','Hibiki','Minato',
+    'Yusei','Kanata','Towa','Aoto','Haruki','Soma','Kazuya','Takeru','Naoto','Hayate'
   ],
   female: [
     'Yuki','Sakura','Hina','Aoi','Yui','Rin','Mei','Hana','Akari','Misaki',
     'Yua','Himari','Tsumugi','Mio','Koharu','Saki','Honoka','Riko','Ema','Yuna',
-    'Kaori','Mayu','Nanami','Ayaka','Miyu','Yuka','Erika','Natsumi','Mizuki','Ai'
+    'Kaori','Mayu','Nanami','Ayaka','Miyu','Yuka','Erika','Natsumi','Mizuki','Ai',
+    'Akane','Haruka','Kana','Yoko','Naomi','Emi','Chika','Megumi','Asuka','Risa',
+    'Moe','Yuri','Nao','Sayaka','Tomoko','Yumi','Keiko','Mariko','Noa','Ichika',
+    'Rena','Sara','Wakana','Hinata','Tsubaki','Kotone','Suzu','Mana','Reina','Maki'
   ]
 };
 
@@ -78,11 +88,18 @@ const NAMES_CHINA = {
 const NAMES_GREATER_CHINA = {
   taiwanSurnames: [
     'Chen','Lin','Huang','Chang','Lee','Wang','Wu','Liu','Tsai','Yang',
-    'Hsu','Cheng','Hsieh','Kuo','Hung','Chiu','Tseng','Hsiao','Pan','Chou'
+    'Hsu','Cheng','Hsieh','Kuo','Hung','Chiu','Tseng','Hsiao','Pan','Chou',
+    'Chan','Chien','Chuang','Hsia','Ko','Lai','Liao','Lu','Shih','Su',
+    'Teng','Tung','Weng','Yu','Yeh'
   ],
   taiwanGiven: [
     'Mei-ling','Chih-hao','Yi-chen','Hsiao-ming','Pei-ling','Chia-hao','Hsin-yi','Wei-ting','Yu-hsuan','Tzu-ying',
-    'Cheng-yu','Yu-jen','Chih-yuan','Pei-yu','Yu-chi','Hao-jen','Wen-hua','Chia-ling'
+    'Cheng-yu','Yu-jen','Chih-yuan','Pei-yu','Yu-chi','Hao-jen','Wen-hua','Chia-ling',
+    'Chun-chieh','Ya-ting','Shih-han','Chien-hung','Mei-hua','Tzu-hsuan','Yu-ting','Chih-wei','Hsiu-ying','Kuan-lin',
+    'Pei-chun','Wan-chen','Yi-hsuan','Cheng-hao','Hui-min','Jung-chi','Li-hua','Ming-chen','Shu-fen','Wei-chen',
+    'Yu-fang','Chia-wei','Cheng-en','Chia-hui','Ching-wen','Han-wei','Hsin-ru','Kai-wen','Ling-wei','Pei-shan',
+    'Shu-hui','Ting-wei','Ya-chen','Yi-jun','Yu-han','Chun-yu','Fang-yi','Hui-ju','Jia-hao','Kuan-ting',
+    'Meng-ju','Pei-jun','Shih-chieh','Tzu-chi','Wen-ling','Ya-hui','Yi-ting','Yu-chen','Chih-ming','Hsiao-wen'
   ],
   hkSurnames: [
     'Chan','Wong','Cheung','Lee','Lau','Wu','Ho','Ng','Tam','Leung',
@@ -94,22 +111,22 @@ const NAMES_GREATER_CHINA = {
   ]
 };
 
-// 추가국 (개별 국가 모드 사용 시) — 핵심 30개국만, 추가는 추후 확장
+// 추가국 (개별 국가 모드 사용 시) — 각국 surname·given 20개씩으로 조합 공간 확대
 const NAMES_OTHER = {
-  KR: { surnames: ['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon','Jang','Lim'], given: ['Min-jun','Seo-yeon','Ji-ho','Ha-eun','Joon-ho','Soo-bin','Tae-min','Yu-na','Ji-woo','Hyun-woo'] },
-  TH: { surnames: ['Suksawat','Chaiyaporn','Wongchai','Boonmee','Srisawat','Phongphan','Thongchai','Rattanakorn','Charoenkit','Saetang'], given: ['Somchai','Niran','Suda','Apinya','Pranee','Kanya','Wichai','Manee','Anong','Surasak'] },
-  VN: { surnames: ['Nguyen','Tran','Le','Pham','Hoang','Phan','Vu','Vo','Dang','Bui'], given: ['Minh','Anh','Linh','Huong','Tuan','Lan','Hai','Thuy','Trang','Hieu'] },
-  ID: { surnames: ['Wijaya','Sutanto','Hartono','Susanto','Hidayat','Pratama','Setiawan','Permana','Saputra','Kusuma'], given: ['Budi','Siti','Dewi','Andi','Putri','Bambang','Indra','Rina','Agus','Wahyu'] },
-  MY: { surnames: ['Tan','Lim','Wong','Chan','Lee','Ng','Ahmad','Ibrahim','Yusof','Rahman'], given: ['Muhammad','Siti','Ahmad','Nur','Amir','Aisyah','Hakim','Farah','Hafiz','Aina'] },
-  PH: { surnames: ['Santos','Reyes','Cruz','Bautista','Garcia','Gonzales','Mendoza','Lopez','Ramos','Pascual'], given: ['Juan','Maria','Jose','Ana','Carlos','Rosa','Pedro','Luz','Ramon','Cristina'] },
-  IN: { surnames: ['Patel','Sharma','Singh','Kumar','Verma','Gupta','Reddy','Khan','Mehta','Joshi'], given: ['Arjun','Priya','Rohan','Aishwarya','Vikram','Anjali','Rahul','Neha','Sanjay','Pooja'] },
-  DE: { surnames: ['Mueller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann'], given: ['Hans','Anna','Klaus','Maria','Peter','Petra','Wolfgang','Sabine','Michael','Andrea'] },
-  FR: { surnames: ['Martin','Bernard','Dubois','Thomas','Robert','Richard','Petit','Durand','Leroy','Moreau'], given: ['Jean','Marie','Pierre','Sophie','Michel','Catherine','Alain','Isabelle','Philippe','Sylvie'] },
-  ES: { surnames: ['Garcia','Rodriguez','Martinez','Lopez','Gonzalez','Perez','Sanchez','Ramirez','Torres','Flores'], given: ['Antonio','Maria','Jose','Carmen','Manuel','Isabel','Francisco','Ana','David','Laura'] },
-  IT: { surnames: ['Rossi','Russo','Ferrari','Esposito','Bianchi','Romano','Colombo','Ricci','Marino','Greco'], given: ['Giuseppe','Maria','Antonio','Anna','Giovanni','Giulia','Mario','Sofia','Francesco','Chiara'] },
-  RU: { surnames: ['Ivanov','Smirnov','Kuznetsov','Popov','Vasiliev','Petrov','Sokolov','Mikhailov','Novikov','Fedorov'], given: ['Alexander','Olga','Sergei','Anna','Dmitri','Maria','Andrei','Elena','Mikhail','Tatiana'] },
-  BR: { surnames: ['Silva','Santos','Oliveira','Souza','Lima','Pereira','Costa','Carvalho','Rodrigues','Almeida'], given: ['Joao','Maria','Carlos','Ana','Pedro','Mariana','Lucas','Beatriz','Fernando','Juliana'] },
-  MX: { surnames: ['Hernandez','Garcia','Martinez','Lopez','Gonzalez','Perez','Rodriguez','Sanchez','Ramirez','Cruz'], given: ['Jose','Maria','Juan','Guadalupe','Luis','Carmen','Miguel','Rosa','Jesus','Patricia'] }
+  KR: { surnames: ['Kim','Lee','Park','Choi','Jung','Kang','Cho','Yoon','Jang','Lim','Han','Shin','Seo','Kwon','Hwang','Ahn','Song','Hong','Jeon','Moon'], given: ['Min-jun','Seo-yeon','Ji-ho','Ha-eun','Joon-ho','Soo-bin','Tae-min','Yu-na','Ji-woo','Hyun-woo','Do-yoon','Ye-jin','Si-woo','Soo-ah','Jun-seo','Da-eun','Min-seo','Ha-yoon','Eun-woo','Seo-jun'] },
+  TH: { surnames: ['Suksawat','Chaiyaporn','Wongchai','Boonmee','Srisawat','Phongphan','Thongchai','Rattanakorn','Charoenkit','Saetang','Sangsuwan','Phromma','Intara','Kittisak','Chanthawong','Bunnag','Sirikul','Wattana','Mongkol','Thanawat'], given: ['Somchai','Niran','Suda','Apinya','Pranee','Kanya','Wichai','Manee','Anong','Surasak','Chitra','Nattapong','Siriporn','Thanya','Kamol','Ratana','Prasert','Wanida','Somsak','Naree'] },
+  VN: { surnames: ['Nguyen','Tran','Le','Pham','Hoang','Phan','Vu','Vo','Dang','Bui','Do','Ho','Ngo','Duong','Ly','Truong','Dinh','Mai','Cao','Luong'], given: ['Minh','Anh','Linh','Huong','Tuan','Lan','Hai','Thuy','Trang','Hieu','Phuong','Quang','Ngoc','Thanh','Duc','Nhung','Long','Hoa','Nam','Yen'] },
+  ID: { surnames: ['Wijaya','Sutanto','Hartono','Susanto','Hidayat','Pratama','Setiawan','Permana','Saputra','Kusuma','Nugroho','Santoso','Wibowo','Halim','Gunawan','Suryadi','Tanjung','Maulana','Firmansyah','Rahardjo'], given: ['Budi','Siti','Dewi','Andi','Putri','Bambang','Indra','Rina','Agus','Wahyu','Joko','Ayu','Eko','Sri','Rizki','Dian','Fajar','Lestari','Hadi','Maya'] },
+  MY: { surnames: ['Tan','Lim','Wong','Chan','Lee','Ng','Ahmad','Ibrahim','Yusof','Rahman','Hassan','Ismail','Aziz','Razak','Othman','Karim','Salleh','Omar','Bakar','Hamid'], given: ['Muhammad','Siti','Ahmad','Nur','Amir','Aisyah','Hakim','Farah','Hafiz','Aina','Zainab','Faizal','Liyana','Syafiq','Hidayah','Iskandar','Adila','Razif','Nadia','Imran'] },
+  PH: { surnames: ['Santos','Reyes','Cruz','Bautista','Garcia','Gonzales','Mendoza','Lopez','Ramos','Pascual','Aquino','Castillo','Villanueva','Flores','Torres','Domingo','Salvador','Mercado','Aguilar','Navarro'], given: ['Juan','Maria','Jose','Ana','Carlos','Rosa','Pedro','Luz','Ramon','Cristina','Miguel','Angelica','Francisco','Teresa','Antonio','Grace','Manuel','Lourdes','Ricardo','Elena'] },
+  IN: { surnames: ['Patel','Sharma','Singh','Kumar','Verma','Gupta','Reddy','Khan','Mehta','Joshi','Nair','Rao','Iyer','Chopra','Malhotra','Agarwal','Desai','Pillai','Bhat','Menon'], given: ['Arjun','Priya','Rohan','Aishwarya','Vikram','Anjali','Rahul','Neha','Sanjay','Pooja','Aditya','Kavya','Karan','Divya','Nikhil','Sneha','Varun','Meera','Aakash','Ritu'] },
+  DE: { surnames: ['Mueller','Schmidt','Schneider','Fischer','Weber','Meyer','Wagner','Becker','Schulz','Hoffmann','Koch','Bauer','Richter','Klein','Wolf','Schroeder','Neumann','Schwarz','Zimmermann','Braun'], given: ['Hans','Anna','Klaus','Maria','Peter','Petra','Wolfgang','Sabine','Michael','Andrea','Thomas','Julia','Stefan','Nicole','Markus','Claudia','Andreas','Katrin','Frank','Susanne'] },
+  FR: { surnames: ['Martin','Bernard','Dubois','Thomas','Robert','Richard','Petit','Durand','Leroy','Moreau','Simon','Laurent','Lefebvre','Michel','Garcia','David','Bertrand','Roux','Vincent','Fournier'], given: ['Jean','Marie','Pierre','Sophie','Michel','Catherine','Alain','Isabelle','Philippe','Sylvie','Nicolas','Camille','Julien','Nathalie','Thierry','Celine','Laurent','Aurelie','Olivier','Sandrine'] },
+  ES: { surnames: ['Garcia','Rodriguez','Martinez','Lopez','Gonzalez','Perez','Sanchez','Ramirez','Torres','Flores','Gomez','Diaz','Reyes','Morales','Ortega','Castro','Romero','Alvarez','Ruiz','Jimenez'], given: ['Antonio','Maria','Jose','Carmen','Manuel','Isabel','Francisco','Ana','David','Laura','Javier','Lucia','Sergio','Elena','Pablo','Marta','Alberto','Cristina','Raul','Sara'] },
+  IT: { surnames: ['Rossi','Russo','Ferrari','Esposito','Bianchi','Romano','Colombo','Ricci','Marino','Greco','Conti','Gallo','Costa','Fontana','Caruso','Rizzo','Lombardi','Moretti','Barbieri','Mancini'], given: ['Giuseppe','Maria','Antonio','Anna','Giovanni','Giulia','Mario','Sofia','Francesco','Chiara','Luca','Martina','Marco','Sara','Andrea','Elena','Matteo','Valentina','Davide','Francesca'] },
+  RU: { surnames: ['Ivanov','Smirnov','Kuznetsov','Popov','Vasiliev','Petrov','Sokolov','Mikhailov','Novikov','Fedorov','Morozov','Volkov','Alekseev','Lebedev','Semenov','Egorov','Pavlov','Kozlov','Stepanov','Nikolaev'], given: ['Alexander','Olga','Sergei','Anna','Dmitri','Maria','Andrei','Elena','Mikhail','Tatiana','Vladimir','Natalia','Ivan','Irina','Nikolai','Svetlana','Pavel','Ekaterina','Alexei','Yulia'] },
+  BR: { surnames: ['Silva','Santos','Oliveira','Souza','Lima','Pereira','Costa','Carvalho','Rodrigues','Almeida','Ferreira','Gomes','Martins','Araujo','Ribeiro','Barbosa','Rocha','Dias','Nascimento','Cardoso'], given: ['Joao','Maria','Carlos','Ana','Pedro','Mariana','Lucas','Beatriz','Fernando','Juliana','Rafael','Camila','Gabriel','Larissa','Bruno','Amanda','Felipe','Leticia','Rodrigo','Patricia'] },
+  MX: { surnames: ['Hernandez','Garcia','Martinez','Lopez','Gonzalez','Perez','Rodriguez','Sanchez','Ramirez','Cruz','Flores','Gomez','Diaz','Reyes','Morales','Jimenez','Torres','Vazquez','Ramos','Mendoza'], given: ['Jose','Maria','Juan','Guadalupe','Luis','Carmen','Miguel','Rosa','Jesus','Patricia','Alejandro','Fernanda','Ricardo','Veronica','Eduardo','Gabriela','Roberto','Adriana','Sergio','Daniela'] }
 };
 
 /* ============================================================

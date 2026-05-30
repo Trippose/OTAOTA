@@ -64,9 +64,10 @@ function loadUsedNames() {
 
 function saveUsedNames(set) {
   try {
-    // 너무 크면 압축 — 1만개 상한
+    // 영구 무중복 보장 범위 — 10만개 상한 (localStorage 용량 한계 내 최대치)
+    // 초과 시에만 가장 오래된 항목부터 제거 (브라우저 저장 용량 보호). 실사용 누적 수천~수만 수준에선 도달하지 않음.
     const arr = [...set];
-    if (arr.length > 10000) arr.splice(0, arr.length - 10000);
+    if (arr.length > 100000) arr.splice(0, arr.length - 100000);
     localStorage.setItem(USED_NAMES_KEY, JSON.stringify(arr));
   } catch (e) {
     console.warn('[engine] used names 저장 실패:', e);
@@ -164,30 +165,60 @@ function pickNameRaw(country) {
     default:
       if (NAMES_OTHER[country]) {
         const pool = NAMES_OTHER[country];
-        return `${randChoice(pool.given)} ${randChoice(pool.surnames)}`;
+        const given = randChoice(pool.given);
+        const surname = randChoice(pool.surnames);
+        // 여권 영문 표기에 흔한 미들 이니셜로 조합 공간 확대 (×26)
+        if (Math.random() < 0.55) {
+          return `${given} ${ALPHA[randInt(0, 25)]}. ${surname}`;
+        }
+        return `${given} ${surname}`;
       }
       return randomNameWestern();
   }
 }
 
-// 영구 무중복 — 최대 100회 시도, 실패 시 숫자 suffix 부착
+// 이름 토큰 배열에서 '성'으로 추정되는 위치 앞에 미들 이니셜 삽입 (숫자 suffix 대체)
+function insertMiddleInitial(name, initial) {
+  const parts = name.split(' ');
+  if (parts.length >= 2) {
+    // 첫 토큰(이름) 뒤에 이니셜 삽입 — 동서양 표기 모두 자연스러움 유지
+    return [parts[0], initial, ...parts.slice(1)].join(' ');
+  }
+  return `${name} ${initial}`;
+}
+
+// 영구 무중복 — 1차 풀 시도 후, 고갈 시 숫자 대신 미들 이니셜로 자연스럽게 무중복화
 function pickName(country, usedNames) {
-  for (let i = 0; i < 100; i++) {
+  // 1차: 순수 조합 공간에서 무중복 탐색
+  for (let i = 0; i < 200; i++) {
     const name = pickNameRaw(country);
     if (!usedNames.has(name)) {
       usedNames.add(name);
       return name;
     }
   }
-  // 풀 고갈 — 숫자 suffix로 무중복 보장
-  for (let n = 2; n < 100000; n++) {
-    const candidate = pickNameRaw(country) + ' ' + n;
+  // 2차: 단일 미들 이니셜 부착 (A. ~ Z.) — 숫자 대신 자연스러운 변형 (×26 추가 공간)
+  for (let i = 0; i < 5200; i++) {
+    const candidate = insertMiddleInitial(pickNameRaw(country), ALPHA[randInt(0, 25)] + '.');
     if (!usedNames.has(candidate)) {
       usedNames.add(candidate);
       return candidate;
     }
   }
-  return pickNameRaw(country) + ' ' + Date.now();
+  // 3차 안전망: 2글자 미들 이니셜 (여전히 숫자 아님, ×676 추가 공간)
+  for (let n = 0; n < 100000; n++) {
+    const mi = ALPHA[randInt(0, 25)] + ALPHA[randInt(0, 25)] + '.';
+    const candidate = insertMiddleInitial(pickNameRaw(country), mi);
+    if (!usedNames.has(candidate)) {
+      usedNames.add(candidate);
+      return candidate;
+    }
+  }
+  // 도달 사실상 불가 — 마지막 보루도 이니셜 형태 유지 (숫자 미사용)
+  return insertMiddleInitial(
+    pickNameRaw(country),
+    ALPHA[randInt(0, 25)] + ALPHA[randInt(0, 25)] + ALPHA[randInt(0, 25)] + '.'
+  );
 }
 
 function randomNameWestern() {
@@ -195,7 +226,19 @@ function randomNameWestern() {
   const first = Math.random() < 0.5
     ? randChoice(NAMES_WESTERN.male)
     : randChoice(NAMES_WESTERN.female);
-  return `${first} ${surname}`;
+  // 미들네임 레이어 — 영미권 표기 다양성 반영, 조합 공간 대폭 확대
+  const r = Math.random();
+  if (r < 0.45) {
+    return `${first} ${surname}`;
+  } else if (r < 0.78) {
+    // First M. Surname (미들 이니셜 ×26)
+    return `${first} ${ALPHA[randInt(0, 25)]}. ${surname}`;
+  }
+  // First Middle Surname (미들 풀네임 ×100)
+  const mid = Math.random() < 0.5
+    ? randChoice(NAMES_WESTERN.male)
+    : randChoice(NAMES_WESTERN.female);
+  return `${first} ${mid} ${surname}`;
 }
 
 function randomNameJapan() {
@@ -208,10 +251,16 @@ function randomNameJapan() {
 
 function randomNameChina() {
   const surname = randChoice(NAMES_CHINA.surnames);
-  const given = Math.random() < 0.5
-    ? randChoice(NAMES_CHINA.male)
-    : randChoice(NAMES_CHINA.female);
-  return `${surname} ${given}`;
+  const pool = Math.random() < 0.5 ? NAMES_CHINA.male : NAMES_CHINA.female;
+  const g1 = randChoice(pool);
+  // 중국 이름은 한 글자(38%) 또는 두 글자(62%) given이 모두 흔함 — 병음 결합으로 조합 폭증
+  if (Math.random() < 0.62) {
+    let g2 = randChoice(pool);
+    let guard = 0;
+    while (g2 === g1 && guard++ < 5) g2 = randChoice(pool); // 동일 음절 반복 회피
+    return `${surname} ${g1}${g2.toLowerCase()}`;
+  }
+  return `${surname} ${g1}`;
 }
 
 function randomNameTW() {
@@ -223,6 +272,10 @@ function randomNameTW() {
 function randomNameHK() {
   const surname = randChoice(NAMES_GREATER_CHINA.hkSurnames);
   const given = randChoice(NAMES_GREATER_CHINA.hkGiven);
+  // 홍콩 영문명에 미들 이니셜 흔함 — 조합 공간 ×26
+  if (Math.random() < 0.5) {
+    return `${given} ${ALPHA[randInt(0, 25)]}. ${surname}`;
+  }
   return `${given} ${surname}`;
 }
 
@@ -304,16 +357,8 @@ function pickGuests(maxN) {
  * 상태 생성기 — 이용일 vs 오늘
  * ============================================================ */
 function pickStatus(useDateStr) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const useDate = new Date(useDateStr + 'T00:00:00');
-  const diff = Math.floor((useDate - today) / 86400000);
-
-  let pool;
-  if (diff < 0) pool = STATUS_DISTRIBUTION.past;
-  else if (diff === 0) pool = STATUS_DISTRIBUTION.today;
-  else pool = STATUS_DISTRIBUTION.future;
-  return weighted(pool);
+  // 운영자 요구 — 예약 상태는 항상 '완료'(CheckedOut)로 고정 (이용일 과거/미래 무관)
+  return 'CheckedOut';
 }
 
 /* ============================================================
@@ -388,7 +433,7 @@ function generateRow(opts, ctx, partialRow = null) {
   }
 
   row['국적'] = country;
-  row['예약인원'] = (partialRow && partialRow['예약인원']) || pickGuests(maxGuests);
+  row['예약인원'] = (partialRow && partialRow['예약인원']) || ctx.presetGuest || pickGuests(maxGuests);
 
   const useDate = (partialRow && partialRow['이용일']) || pickUseDate(periodFrom, periodTo, country, dateCountMap);
   row['이용일'] = useDate;
@@ -406,12 +451,24 @@ function generateAll(opts, uploadedRows = null) {
   const usedNames = loadUsedNames();
   const dateCountMap = {};
 
-  // 행 수 결정 — 업로드 데이터가 있으면 그 행 수, 없으면 총인원 ÷ 평균 2.1
+  // 행 수 결정 — 업로드 데이터가 있으면 그 행 수, 없으면 총인원을 행별로 누적 배분
   let totalRows;
+  let presetGuests = null; // 순수 생성 모드: 행별 예약인원 사전 배분 (합계 = genPeople 정확 일치 보장)
   if (uploadedRows && uploadedRows.length > 0) {
     totalRows = uploadedRows.length;
   } else {
-    totalRows = Math.max(1, Math.round((opts.genPeople || 100) / 2.1));
+    // 입력한 총인원을 초과/미달 없이 정확히 맞춤 — 가중 랜덤 인원을 누적하다
+    // 남은 인원보다 큰 값이 나오면 남은 만큼으로 절단하여 마지막 행에서 합계를 0으로 수렴
+    const target = Math.max(1, opts.genPeople || 100);
+    presetGuests = [];
+    let remaining = target;
+    while (remaining > 0) {
+      let g = pickGuests(opts.maxGuests);
+      if (g > remaining) g = remaining; // 목표 초과 방지 — 합계가 target을 넘지 않음
+      presetGuests.push(g);
+      remaining -= g;
+    }
+    totalRows = presetGuests.length;
   }
   dateCountMap._total = totalRows;
 
@@ -432,7 +489,8 @@ function generateAll(opts, uploadedRows = null) {
       dateCountMap,
       nationalitySequence: autoCountries,
       sequenceIdx: autoIdx,
-      no: i + 1
+      no: i + 1,
+      presetGuest: presetGuests ? presetGuests[i] : null
     };
     // partial.국적이 있으면 autoIdx 안 늘어남
     if (!partial || !partial['국적']) autoIdx++;

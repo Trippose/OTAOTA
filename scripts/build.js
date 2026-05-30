@@ -10,6 +10,9 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DIST = path.join(ROOT, 'dist');
+const DOCS = path.join(ROOT, 'docs'); // GitHub Pages 배포 타깃
+// 빌드마다 유니크한 버전 — sw.js CACHE_NAME에 주입되어 매 배포 새 SW 감지 → 자동 갱신
+const BUILD_VERSION = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);
 
 const PBKDF2_ITER = 600000;
 const SALT_LEN = 16;
@@ -299,11 +302,35 @@ function copyPublic() {
         copyRecursive(path.join(src, f), path.join(dest, f));
       }
     } else {
-      fs.copyFileSync(src, dest);
+      // sw.js는 빌드 버전을 주입해 매 배포마다 새 SW로 인식되게 함
+      if (path.basename(src) === 'sw.js') {
+        const content = fs.readFileSync(src, 'utf8').replace(/__BUILD_VERSION__/g, BUILD_VERSION);
+        fs.writeFileSync(dest, content);
+      } else {
+        fs.copyFileSync(src, dest);
+      }
     }
   }
   if (!fs.existsSync(PUBLIC_DIR)) return;
   copyRecursive(PUBLIC_DIR, DIST);
+}
+
+/* ============================================================
+ * docs/ 동기화 — 빌드된 dist/ 전체를 GitHub Pages 배포 타깃으로 복사
+ * ============================================================ */
+function syncDocs() {
+  if (fs.existsSync(DOCS)) fs.rmSync(DOCS, { recursive: true, force: true });
+  fs.mkdirSync(DOCS, { recursive: true });
+  function cp(src, dest) {
+    const st = fs.statSync(src);
+    if (st.isDirectory()) {
+      if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+      for (const f of fs.readdirSync(src)) cp(path.join(src, f), path.join(dest, f));
+    } else {
+      fs.copyFileSync(src, dest);
+    }
+  }
+  cp(DIST, DOCS);
 }
 
 /* ============================================================
@@ -344,11 +371,14 @@ function main() {
   console.log('   dist/index.html 작성');
 
   copyPublic();
-  console.log('   public/ → dist/ 복사 완료');
+  console.log(`   public/ → dist/ 복사 완료 (sw 버전: ${BUILD_VERSION})`);
 
-  console.log('\n✅ 빌드 완료 — dist/index.html');
+  syncDocs();
+  console.log('   dist/ → docs/ 동기화 완료 (GitHub Pages 배포본)');
+
+  console.log('\n✅ 빌드 완료 — dist/index.html + docs/');
   console.log('   로컬 테스트: npm run serve');
-  console.log('   배포: dist/ 폴더 내용을 GitHub Pages에 push');
+  console.log('   배포: docs/ 커밋 후 GitHub Pages에 push');
 }
 
 main();
